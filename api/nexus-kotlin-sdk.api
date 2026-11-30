@@ -1,0 +1,418 @@
+public final class dev/westyx/nexus/NexusAbAddonNotAvailableException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+}
+
+public class dev/westyx/nexus/NexusApiException : dev/westyx/nexus/NexusException {
+	public fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getOperation ()Ljava/lang/String;
+	public final fun getStatus ()I
+}
+
+public final class dev/westyx/nexus/NexusBillingException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+}
+
+public final class dev/westyx/nexus/NexusClient : java/lang/AutoCloseable {
+	public static final field Companion Ldev/westyx/nexus/NexusClient$Companion;
+	public fun close ()V
+	public final fun connectStream ()V
+	public final fun deleteSecret (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun deleteSecretVersion (Ljava/lang/String;ILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun disconnectStream ()V
+	public final fun evaluateAB (Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun evaluateAB$default (Ldev/westyx/nexus/NexusClient;Ljava/util/List;Ljava/lang/String;Ljava/util/Map;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun findFlag (Ljava/lang/String;)Ljava/lang/Boolean;
+	public final fun getAllConfigs ()Ljava/util/Map;
+	public final fun getAllFlags ()Ljava/util/Map;
+	public final fun getBoolean (Ljava/lang/String;Z)Z
+	public final fun getDouble (Ljava/lang/String;D)D
+	public final fun getFlag (Ljava/lang/String;Z)Z
+	public static synthetic fun getFlag$default (Ldev/westyx/nexus/NexusClient;Ljava/lang/String;ZILjava/lang/Object;)Z
+	public final fun getInt (Ljava/lang/String;I)I
+	public final fun getJson (Ljava/lang/String;)Lkotlinx/serialization/json/JsonElement;
+	public final fun getLong (Ljava/lang/String;J)J
+	public final fun getSecret (Ljava/lang/String;)Ljava/lang/String;
+	public final fun getSecretFilePath (Ljava/lang/String;)Ljava/lang/String;
+	public final fun getStreamStatus ()Lkotlinx/coroutines/flow/StateFlow;
+	public final fun getString (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public final fun getSyncErrors ()Ljava/util/List;
+	public final fun setSecret (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun setSecret$default (Ldev/westyx/nexus/NexusClient;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun sync (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun syncedAt ()Ljava/time/Instant;
+}
+
+public final class dev/westyx/nexus/NexusClient$Companion {
+	public final fun create (Ldev/westyx/nexus/NexusConfig;Lio/ktor/client/engine/HttpClientEngine;Lio/ktor/client/engine/HttpClientEngine;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun create$default (Ldev/westyx/nexus/NexusClient$Companion;Ldev/westyx/nexus/NexusConfig;Lio/ktor/client/engine/HttpClientEngine;Lio/ktor/client/engine/HttpClientEngine;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/westyx/nexus/NexusClosedException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+}
+
+public final class dev/westyx/nexus/NexusConfig {
+	public static final field Companion Ldev/westyx/nexus/NexusConfig$Companion;
+	public static final field SERVICE_ENDPOINT_ENV Ljava/lang/String;
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLdev/westyx/nexus/wif/WifConfig;Ldev/westyx/nexus/NexusObserver;[ILorg/slf4j/Logger;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;JLdev/westyx/nexus/wif/WifConfig;Ldev/westyx/nexus/NexusObserver;[ILorg/slf4j/Logger;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3-UwyO8pc ()J
+	public final fun component4 ()Ldev/westyx/nexus/wif/WifConfig;
+	public final fun component5 ()Ldev/westyx/nexus/NexusObserver;
+	public final fun component6 ()[I
+	public final fun component7 ()Lorg/slf4j/Logger;
+	public final fun component8 ()Z
+	public final fun copy-KVH2U2I (Ljava/lang/String;Ljava/lang/String;JLdev/westyx/nexus/wif/WifConfig;Ldev/westyx/nexus/NexusObserver;[ILorg/slf4j/Logger;Z)Ldev/westyx/nexus/NexusConfig;
+	public static synthetic fun copy-KVH2U2I$default (Ldev/westyx/nexus/NexusConfig;Ljava/lang/String;Ljava/lang/String;JLdev/westyx/nexus/wif/WifConfig;Ldev/westyx/nexus/NexusObserver;[ILorg/slf4j/Logger;ZILjava/lang/Object;)Ldev/westyx/nexus/NexusConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getApiKey ()Ljava/lang/String;
+	public final fun getBaseUrl ()Ljava/lang/String;
+	public final fun getLogSyncErrors ()Z
+	public final fun getLogger ()Lorg/slf4j/Logger;
+	public final fun getObserver ()Ldev/westyx/nexus/NexusObserver;
+	public final fun getSseReconnectCooldown ()[I
+	public final fun getTtl-UwyO8pc ()J
+	public final fun getWif ()Ldev/westyx/nexus/wif/WifConfig;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/NexusConfig$Companion {
+}
+
+public final class dev/westyx/nexus/NexusConfigException : dev/westyx/nexus/NexusException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class dev/westyx/nexus/NexusEnvironmentDisabledException : dev/westyx/nexus/NexusApiException {
+	public static final field CODE Ljava/lang/String;
+	public static final field Companion Ldev/westyx/nexus/NexusEnvironmentDisabledException$Companion;
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/westyx/nexus/NexusEnvironmentDisabledException$Companion {
+}
+
+public class dev/westyx/nexus/NexusException : java/lang/RuntimeException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/westyx/nexus/NexusForbiddenException : dev/westyx/nexus/NexusApiException {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/westyx/nexus/NexusInitException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/westyx/nexus/NexusNoHttpEngineException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/westyx/nexus/NexusNotFoundException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+}
+
+public abstract interface class dev/westyx/nexus/NexusObserver {
+	public fun onBillingOverdue ()V
+	public fun onConnected ()V
+	public fun onDisconnected (Ljava/lang/Throwable;)V
+	public fun onEvent (Ljava/lang/String;)V
+	public fun onFallback (Ljava/lang/String;)V
+	public fun onQuarantined (Ljava/lang/String;Ljava/time/Instant;)V
+	public fun onReconnectAttempt (I)V
+}
+
+public final class dev/westyx/nexus/NexusObserver$DefaultImpls {
+	public static fun onBillingOverdue (Ldev/westyx/nexus/NexusObserver;)V
+	public static fun onConnected (Ldev/westyx/nexus/NexusObserver;)V
+	public static fun onDisconnected (Ldev/westyx/nexus/NexusObserver;Ljava/lang/Throwable;)V
+	public static fun onEvent (Ldev/westyx/nexus/NexusObserver;Ljava/lang/String;)V
+	public static fun onFallback (Ldev/westyx/nexus/NexusObserver;Ljava/lang/String;)V
+	public static fun onQuarantined (Ldev/westyx/nexus/NexusObserver;Ljava/lang/String;Ljava/time/Instant;)V
+	public static fun onReconnectAttempt (Ldev/westyx/nexus/NexusObserver;I)V
+}
+
+public final class dev/westyx/nexus/NexusObserverKt {
+	public static final field FALLBACK_REASON_ENVIRONMENT_DISABLED Ljava/lang/String;
+	public static final field FALLBACK_REASON_MAX_ERRORS Ljava/lang/String;
+	public static final field FALLBACK_REASON_RATE_LIMITED Ljava/lang/String;
+	public static final field FALLBACK_REASON_SERVICE_LOCKED Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/NexusPublicKeyException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+}
+
+public final class dev/westyx/nexus/NexusQuarantinedException : dev/westyx/nexus/NexusException {
+	public fun <init> (Ljava/lang/String;Ljava/time/Instant;)V
+	public final fun getExpiresAt ()Ljava/time/Instant;
+	public final fun getReason ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/NexusRateLimitedException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+}
+
+public final class dev/westyx/nexus/NexusResponseTooLargeException : dev/westyx/nexus/NexusException {
+	public fun <init> (Ljava/lang/String;J)V
+}
+
+public final class dev/westyx/nexus/NexusSecretNotFoundException : dev/westyx/nexus/NexusException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/westyx/nexus/NexusServiceKindMismatchException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+}
+
+public final class dev/westyx/nexus/NexusServiceLockedException : dev/westyx/nexus/NexusApiException {
+	public static final field CODE Ljava/lang/String;
+	public static final field Companion Ldev/westyx/nexus/NexusServiceLockedException$Companion;
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class dev/westyx/nexus/NexusServiceLockedException$Companion {
+}
+
+public final class dev/westyx/nexus/NexusSessionExpiredException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/westyx/nexus/NexusUnauthorizedException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+}
+
+public final class dev/westyx/nexus/NexusWifNotConfiguredException : dev/westyx/nexus/NexusException {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/westyx/nexus/NexusWifTokenExchangeFailedException : dev/westyx/nexus/NexusException {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
+public final class dev/westyx/nexus/NoopNexusObserver : dev/westyx/nexus/NexusObserver {
+	public static final field INSTANCE Ldev/westyx/nexus/NoopNexusObserver;
+	public fun onBillingOverdue ()V
+	public fun onConnected ()V
+	public fun onDisconnected (Ljava/lang/Throwable;)V
+	public fun onEvent (Ljava/lang/String;)V
+	public fun onFallback (Ljava/lang/String;)V
+	public fun onQuarantined (Ljava/lang/String;Ljava/time/Instant;)V
+	public fun onReconnectAttempt (I)V
+}
+
+public final class dev/westyx/nexus/StreamStatus : java/lang/Enum {
+	public static final field CONNECTED Ldev/westyx/nexus/StreamStatus;
+	public static final field DISCONNECTED Ldev/westyx/nexus/StreamStatus;
+	public static final field FALLBACK Ldev/westyx/nexus/StreamStatus;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Ldev/westyx/nexus/StreamStatus;
+	public static fun values ()[Ldev/westyx/nexus/StreamStatus;
+}
+
+public final class dev/westyx/nexus/SyncError {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ldev/westyx/nexus/SyncError;
+	public static synthetic fun copy$default (Ldev/westyx/nexus/SyncError;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ldev/westyx/nexus/SyncError;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getDetail ()Ljava/lang/String;
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getResourceType ()Ljava/lang/String;
+	public final fun getSecret ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/ExchangeContext {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAudience ()Ljava/lang/String;
+	public final fun getServerId ()Ljava/lang/String;
+}
+
+public abstract interface class dev/westyx/nexus/wif/ExchangeCredential {
+}
+
+public final class dev/westyx/nexus/wif/ExchangeCredential$AwsIam : dev/westyx/nexus/wif/ExchangeCredential {
+	public fun <init> (Ljava/util/Map;Ljava/lang/String;)V
+	public final fun getBody ()Ljava/lang/String;
+	public final fun getHeaders ()Ljava/util/Map;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/ExchangeCredential$Oidc : dev/westyx/nexus/wif/ExchangeCredential {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun getToken ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/westyx/nexus/wif/ExchangePayloadProvider : java/lang/AutoCloseable {
+	public fun close ()V
+	public abstract fun resolveCredential (Ldev/westyx/nexus/wif/ExchangeContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class dev/westyx/nexus/wif/ExchangePayloadProvider$DefaultImpls {
+	public static fun close (Ldev/westyx/nexus/wif/ExchangePayloadProvider;)V
+}
+
+public final class dev/westyx/nexus/wif/ExchangePayloadProviderKt {
+	public static final fun oidcTokenProvider (Lkotlin/jvm/functions/Function1;)Ldev/westyx/nexus/wif/ExchangePayloadProvider;
+}
+
+public final class dev/westyx/nexus/wif/WifConfig {
+	public fun <init> ()V
+	public fun <init> (ZLdev/westyx/nexus/wif/WifCredential;)V
+	public synthetic fun <init> (ZLdev/westyx/nexus/wif/WifCredential;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Z
+	public final fun component2 ()Ldev/westyx/nexus/wif/WifCredential;
+	public final fun copy (ZLdev/westyx/nexus/wif/WifCredential;)Ldev/westyx/nexus/wif/WifConfig;
+	public static synthetic fun copy$default (Ldev/westyx/nexus/wif/WifConfig;ZLdev/westyx/nexus/wif/WifCredential;ILjava/lang/Object;)Ldev/westyx/nexus/wif/WifConfig;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCredential ()Ldev/westyx/nexus/wif/WifCredential;
+	public final fun getEnabled ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class dev/westyx/nexus/wif/WifCredential {
+	public abstract fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+}
+
+public final class dev/westyx/nexus/wif/WifCredential$Auto : dev/westyx/nexus/wif/WifCredential {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/westyx/nexus/wif/WifCredential$Auto;
+	public static synthetic fun copy$default (Ldev/westyx/nexus/wif/WifCredential$Auto;Ljava/lang/String;ILjava/lang/Object;)Ldev/westyx/nexus/wif/WifCredential$Auto;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudience ()Ljava/lang/String;
+	public fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/WifCredential$Aws : dev/westyx/nexus/wif/WifCredential {
+	public static final field INSTANCE Ldev/westyx/nexus/wif/WifCredential$Aws;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/WifCredential$AwsIam : dev/westyx/nexus/wif/WifCredential {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/westyx/nexus/wif/WifCredential$AwsIam;
+	public static synthetic fun copy$default (Ldev/westyx/nexus/wif/WifCredential$AwsIam;Ljava/lang/String;ILjava/lang/Object;)Ldev/westyx/nexus/wif/WifCredential$AwsIam;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+	public final fun getRegion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/WifCredential$Azure : dev/westyx/nexus/wif/WifCredential {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/westyx/nexus/wif/WifCredential$Azure;
+	public static synthetic fun copy$default (Ldev/westyx/nexus/wif/WifCredential$Azure;Ljava/lang/String;ILjava/lang/Object;)Ldev/westyx/nexus/wif/WifCredential$Azure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudience ()Ljava/lang/String;
+	public fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/WifCredential$Custom : dev/westyx/nexus/wif/WifCredential {
+	public fun <init> (Ldev/westyx/nexus/wif/ExchangePayloadProvider;Ljava/lang/String;)V
+	public synthetic fun <init> (Ldev/westyx/nexus/wif/ExchangePayloadProvider;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAudience ()Ljava/lang/String;
+	public fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+	public final fun getSource ()Ldev/westyx/nexus/wif/ExchangePayloadProvider;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/WifCredential$Developer : dev/westyx/nexus/wif/WifCredential {
+	public static final field INSTANCE Ldev/westyx/nexus/wif/WifCredential$Developer;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/WifCredential$Gcp : dev/westyx/nexus/wif/WifCredential {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Ldev/westyx/nexus/wif/WifCredential$Gcp;
+	public static synthetic fun copy$default (Ldev/westyx/nexus/wif/WifCredential$Gcp;Ljava/lang/String;ILjava/lang/Object;)Ldev/westyx/nexus/wif/WifCredential$Gcp;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAudience ()Ljava/lang/String;
+	public fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/WifCredential$Kubernetes : dev/westyx/nexus/wif/WifCredential {
+	public static final field INSTANCE Ldev/westyx/nexus/wif/WifCredential$Kubernetes;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getProvider ()Ldev/westyx/nexus/wif/WifProvider;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/westyx/nexus/wif/WifProvider : java/lang/Enum {
+	public static final field AUTO Ldev/westyx/nexus/wif/WifProvider;
+	public static final field AWS Ldev/westyx/nexus/wif/WifProvider;
+	public static final field AWS_IAM Ldev/westyx/nexus/wif/WifProvider;
+	public static final field AZURE Ldev/westyx/nexus/wif/WifProvider;
+	public static final field Companion Ldev/westyx/nexus/wif/WifProvider$Companion;
+	public static final field DEVELOPER Ldev/westyx/nexus/wif/WifProvider;
+	public static final field GCP Ldev/westyx/nexus/wif/WifProvider;
+	public static final field KUBERNETES Ldev/westyx/nexus/wif/WifProvider;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getWire ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Ldev/westyx/nexus/wif/WifProvider;
+	public static fun values ()[Ldev/westyx/nexus/wif/WifProvider;
+}
+
+public final class dev/westyx/nexus/wif/WifProvider$Companion {
+	public final fun fromWire (Ljava/lang/String;)Ldev/westyx/nexus/wif/WifProvider;
+}
+
+public final class dev/westyx/nexus/wif/WifProviderKt {
+	public static final field DEFAULT_WIF_AUDIENCE Ljava/lang/String;
+}
+

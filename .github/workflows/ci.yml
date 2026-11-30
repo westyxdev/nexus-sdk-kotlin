@@ -1,0 +1,362 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*.*.*'
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  lint-detekt:
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run detekt
+        run: |
+          mkdir -p reports
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -v "$PWD/reports:/out" \
+            -v nexus-gradle-cache:/gradle-home \
+            -e GRADLE_USER_HOME=/gradle-home \
+            -e GRADLE_OPTS="-Dorg.gradle.daemon=false" \
+            docker.io/library/eclipse-temurin:17.0.21_9-jdk \
+            sh -eu -c '
+              cp -a /src /tmp/work
+              cd /tmp/work
+              ./gradlew detekt :openfeature:detekt :ktor-plugin:detekt
+              mkdir -p /out/root /out/openfeature /out/ktor-plugin
+              cp -a build/reports/detekt/. /out/root/
+              cp -a openfeature/build/reports/detekt/. /out/openfeature/
+              cp -a ktor-plugin/build/reports/detekt/. /out/ktor-plugin/
+            '
+      - uses: actions/upload-artifact@v7
+        with:
+          name: detekt-reports
+          path: reports/
+          retention-days: 7
+
+  verify-abi:
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify Kotlin binary ABI
+        run: |
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -v nexus-gradle-cache:/gradle-home \
+            -e GRADLE_USER_HOME=/gradle-home \
+            -e GRADLE_OPTS="-Dorg.gradle.daemon=false" \
+            docker.io/library/eclipse-temurin:17.0.21_9-jdk \
+            sh -eu -c '
+              cp -a /src /tmp/work
+              cd /tmp/work
+              ./gradlew checkKotlinAbi :openfeature:checkKotlinAbi :ktor-plugin:checkKotlinAbi
+            '
+
+  verify-package-shape:
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify generated POMs and JAR contents
+        run: |
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -v nexus-gradle-cache:/gradle-home \
+            -e GRADLE_USER_HOME=/gradle-home \
+            -e GRADLE_OPTS="-Dorg.gradle.daemon=false" \
+            docker.io/library/eclipse-temurin:17.0.21_9-jdk \
+            sh -eu -c '
+              cp -a /src /tmp/work
+              cd /tmp/work
+              ./gradlew generatePomFileForMavenPublication \
+                :openfeature:generatePomFileForMavenPublication \
+                :ktor-plugin:generatePomFileForMavenPublication
+
+              SDK_POM=build/publications/maven/pom-default.xml
+              OF_POM=openfeature/build/publications/maven/pom-default.xml
+              KTOR_POM=ktor-plugin/build/publications/maven/pom-default.xml
+
+              for engine in ktor-client-cio ktor-client-okhttp ktor-client-apache ktor-client-java; do
+                if grep -q "$engine" "$SDK_POM"; then
+                  echo "ERROR: the SDK POM declares the $engine engine; engines are the consumer'\''s choice."
+                  exit 1
+                fi
+              done
+
+              if grep -q "software.amazon.awssdk" "$SDK_POM"; then
+                echo "ERROR: the SDK POM declares the AWS SDK; it must stay compileOnly."
+                exit 1
+              fi
+
+              for required in ktor-client-core kotlinx-coroutines-core kotlinx-serialization-json slf4j-api; do
+                grep -q "$required" "$SDK_POM" || { echo "ERROR: $required missing from the SDK POM."; exit 1; }
+              done
+
+              for pom in "$OF_POM" "$KTOR_POM"; do
+                grep -q "nexus-kotlin-sdk" "$pom" || { echo "ERROR: $pom does not depend on nexus-kotlin-sdk."; exit 1; }
+              done
+
+              ./gradlew assemble
+              for jar in build/libs/nexus-kotlin-sdk-*.jar \
+                         openfeature/build/libs/nexus-kotlin-openfeature-*.jar \
+                         ktor-plugin/build/libs/nexus-ktor-plugin-*.jar; do
+                [ -f "$jar" ] || { echo "ERROR: expected artifact $jar was not built."; exit 1; }
+                case "$jar" in *-sources.jar|*-javadoc.jar) continue ;; esac
+                echo "checking $jar"
+                contents=$(jar tf "$jar")
+                echo "$contents" | grep -q "META-INF/LICENSE" || { echo "ERROR: $jar has no META-INF/LICENSE."; exit 1; }
+                if echo "$contents" | grep -qiE "CLAUDE\.md|\.github|gradle\.lockfile|libs\.versions\.toml"; then
+                  echo "ERROR: $jar contains internal files."
+                  exit 1
+                fi
+              done
+              echo "Package shape OK."
+            '
+
+  verify-trivy:
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run Trivy filesystem scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -v nexus-trivy-cache:/root/.cache \
+            -w /src \
+            docker.io/aquasec/trivy:0.76.2 \
+            fs --include-dev-deps --no-progress --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 .
+
+  verify-semgrep:
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run Semgrep scan
+        run: |
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -w /src \
+            docker.io/semgrep/semgrep:1.116.0 \
+            semgrep scan --config=auto --error .
+
+  test:
+    runs-on: [self-hosted, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: jdk17
+            image: docker.io/library/eclipse-temurin:17.0.21_9-jdk
+          - name: jdk21
+            image: docker.io/library/eclipse-temurin:21.0.13_9-jdk
+          - name: jdk25
+            image: docker.io/library/eclipse-temurin:25.0.5_8-jdk
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run tests and Kover coverage on ${{ matrix.name }}
+        run: |
+          mkdir -p test-out
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -v "$PWD/test-out:/out" \
+            -v nexus-gradle-cache:/gradle-home \
+            -e GRADLE_USER_HOME=/gradle-home \
+            -e GRADLE_OPTS="-Dorg.gradle.daemon=false" \
+            ${{ matrix.image }} \
+            sh -eu -c '
+              cp -a /src /tmp/work
+              cd /tmp/work
+              ./gradlew test :openfeature:test :ktor-plugin:test \
+                koverXmlReport :openfeature:koverXmlReport :ktor-plugin:koverXmlReport
+              mkdir -p /out/root/test-results /out/root/kover \
+                       /out/openfeature/test-results /out/openfeature/kover \
+                       /out/ktor-plugin/test-results /out/ktor-plugin/kover
+              cp -a build/test-results/test/. /out/root/test-results/
+              cp -a build/reports/kover/report.xml /out/root/kover/
+              cp -a openfeature/build/test-results/test/. /out/openfeature/test-results/
+              cp -a openfeature/build/reports/kover/report.xml /out/openfeature/kover/
+              cp -a ktor-plugin/build/test-results/test/. /out/ktor-plugin/test-results/
+              cp -a ktor-plugin/build/reports/kover/report.xml /out/ktor-plugin/kover/
+            '
+      - if: matrix.name == 'jdk17'
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-jdk17
+          path: test-out/
+          retention-days: 7
+
+  sonarqube:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [lint-detekt, test]
+    runs-on: [self-hosted, build]
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: detekt-reports
+          path: .ci-detekt
+      - uses: actions/download-artifact@v8
+        with:
+          name: test-reports-jdk17
+          path: .ci-test
+      - name: Restore report paths for SonarQube
+        run: |
+          mkdir -p build/reports/detekt openfeature/build/reports/detekt ktor-plugin/build/reports/detekt \
+                   build/test-results/test openfeature/build/test-results/test ktor-plugin/build/test-results/test \
+                   build/reports/kover openfeature/build/reports/kover ktor-plugin/build/reports/kover
+          cp -a .ci-detekt/root/. build/reports/detekt/
+          cp -a .ci-detekt/openfeature/. openfeature/build/reports/detekt/
+          cp -a .ci-detekt/ktor-plugin/. ktor-plugin/build/reports/detekt/
+          cp -a .ci-test/root/test-results/. build/test-results/test/
+          cp -a .ci-test/root/kover/report.xml build/reports/kover/
+          cp -a .ci-test/openfeature/test-results/. openfeature/build/test-results/test/
+          cp -a .ci-test/openfeature/kover/report.xml openfeature/build/reports/kover/
+          cp -a .ci-test/ktor-plugin/test-results/. ktor-plugin/build/test-results/test/
+          cp -a .ci-test/ktor-plugin/kover/report.xml ktor-plugin/build/reports/kover/
+          rm -rf .ci-detekt .ci-test
+      - name: Run SonarQube scanner
+        env:
+          SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -v "$PWD:/usr/src" \
+            -w /usr/src \
+            -e HOME=/tmp \
+            -e SONAR_USER_HOME=/tmp/.sonar \
+            -e SONAR_HOST_URL \
+            -e SONAR_TOKEN \
+            docker.io/sonarsource/sonar-scanner-cli:12.1.0.3233_8.0.1 \
+            sonar-scanner -Dsonar.working.directory=/tmp/sonar-work
+
+  verify-tag-ancestry:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [lint-detekt, verify-abi, verify-package-shape, verify-trivy, verify-semgrep, test]
+    runs-on: [self-hosted, build]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify tag is on main
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "ERROR: Tag $GITHUB_REF_NAME is not on origin/main. Refusing to publish."
+            exit 1
+          fi
+
+  publish-maven-central:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [verify-tag-ancestry]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Stage signed artifacts and publish bundle to Maven Central
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "Staging signed artifacts for dev.westyx.nexus v${VERSION}"
+
+          ./gradlew --no-daemon \
+            publishAllPublicationsToStagingRepository \
+            :openfeature:publishAllPublicationsToStagingRepository \
+            :ktor-plugin:publishAllPublicationsToStagingRepository
+
+          find build/staging-deploy -name 'maven-metadata.xml*' -delete
+          (cd build/staging-deploy && zip -qr /tmp/bundle.zip .)
+
+          AUTH=$(printf '%s:%s' "$MAVEN_CENTRAL_USERNAME" "$MAVEN_CENTRAL_PASSWORD" | base64 -w0)
+          DEPLOYMENT_ID=$(curl -fsS -X POST \
+            -H "Authorization: Bearer ${AUTH}" \
+            -F "bundle=@/tmp/bundle.zip" \
+            "https://central.sonatype.com/api/v1/publisher/upload?name=dev.westyx.nexus-kotlin-${VERSION}&publishingType=AUTOMATIC")
+          echo "Uploaded bundle, deploymentId=${DEPLOYMENT_ID}"
+
+          for i in $(seq 1 60); do
+            STATUS_JSON=$(curl -fsS -X POST \
+              -H "Authorization: Bearer ${AUTH}" \
+              "https://central.sonatype.com/api/v1/publisher/status?id=${DEPLOYMENT_ID}")
+            STATE=$(echo "$STATUS_JSON" | jq -r '.deploymentState')
+            echo "Attempt ${i}/60: deploymentState=${STATE}"
+            case "$STATE" in
+              VALIDATED|PUBLISHING|PUBLISHED)
+                echo "Maven Central validation succeeded (${STATE})."
+                exit 0
+                ;;
+              FAILED)
+                echo "ERROR: Maven Central deployment failed:"
+                echo "$STATUS_JSON" | jq .
+                exit 1
+                ;;
+            esac
+            sleep 5
+          done
+          echo "ERROR: Timed out waiting for Maven Central validation."
+          exit 1
+
+  github-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [publish-maven-central]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
+
+  notify-nexus-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [publish-maven-central]
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Report release to Nexus catalogs
+        env:
+          NEXUS_DEV_SDK_RELEASE_TOKEN: ${{ secrets.NEXUS_DEV_SDK_RELEASE_TOKEN }}
+          NEXUS_PROD_SDK_RELEASE_TOKEN: ${{ secrets.NEXUS_PROD_SDK_RELEASE_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          RELEASE_URL="https://docs.westyx.dev/sdks/kotlin/version-history"
+          PAYLOAD=$(printf '{"version":"%s","release_url":"%s"}' "$VERSION" "$RELEASE_URL")
+          notify() {
+            ENV_NAME="$1"
+            BASE_URL="$2"
+            TOKEN="$3"
+            if [ -z "$TOKEN" ]; then
+              echo "Skipping ${ENV_NAME}: token not configured"
+              return 0
+            fi
+            echo "Reporting kotlin ${VERSION} to ${ENV_NAME} (${BASE_URL})..."
+            curl -fsS --max-time 15 -X POST "${BASE_URL}/v1/internal/sdk-versions/kotlin" \
+              -H "Authorization: Bearer ${TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d "$PAYLOAD"
+            echo ""
+          }
+          notify "dev"  "https://api.westyx.cloud" "${NEXUS_DEV_SDK_RELEASE_TOKEN:-}" || true
+          notify "prod" "https://api.westyx.dev"   "${NEXUS_PROD_SDK_RELEASE_TOKEN:-}" || true

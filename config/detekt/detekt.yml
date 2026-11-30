@@ -1,0 +1,118 @@
+# detekt configuration for the Nexus Kotlin SDK.
+#
+# Layered on top of detekt's default rule set (`buildUponDefaultConfig = true`),
+# so only deliberate deviations appear here. Every entry states why.
+
+build:
+  # No finding is acceptable: the build fails on the first one.
+  maxIssues: 0
+
+complexity:
+  LongMethod:
+    # The SSE read loop and the sync status mapping are single cohesive state
+    # machines; splitting them for a line count would obscure the flow.
+    threshold: 90
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 9
+  CyclomaticComplexMethod:
+    threshold: 20
+  TooManyFunctions:
+    # NexusClient is the SDK's single public entry point by design.
+    thresholdInClasses: 40
+    thresholdInFiles: 45
+    ignorePrivate: true
+    ignoreOverridden: true
+  NestedBlockDepth:
+    threshold: 6
+
+style:
+  MagicNumber:
+    # Named constants are used for every tunable; the remaining literals are
+    # HTTP status codes, byte-buffer sizes and unit conversions where a name
+    # would be noise.
+    active: false
+  MaxLineLength:
+    maxLineLength: 140
+    excludeCommentStatements: false
+  ReturnCount:
+    # Guard-clause style: an early return per rejected input reads better than
+    # one nested expression.
+    max: 8
+    excludeGuardClauses: true
+  ThrowsCount:
+    max: 6
+  ForbiddenComment:
+    # A TODO left in a released SDK is tracked in the roadmap repo, not here.
+    active: true
+    comments:
+      - reason: "Unfinished work belongs in the roadmap, not in shipped source."
+        value: "TODO:"
+      - reason: "Unfinished work belongs in the roadmap, not in shipped source."
+        value: "FIXME:"
+  LoopWithTooManyJumpStatements:
+    # The stream reconnect loop legitimately continues from several branches.
+    maxJumpCount: 6
+  DestructuringDeclarationWithTooManyEntries:
+    active: false
+
+performance:
+  SpreadOperator:
+    # The JDK file APIs take `FileAttribute<?>...`, so a spread is the only way
+    # to pass a computed attribute list to them. The arrays involved hold one
+    # element.
+    active: false
+
+naming:
+  FunctionNaming:
+    # Test names are back-ticked sentences.
+    excludes: ['**/test/**']
+  ClassNaming:
+    excludes: ['**/test/**']
+
+exceptions:
+  TooGenericExceptionCaught:
+    # The SDK deliberately absorbs any consumer-thrown exception at its
+    # boundaries (observer dispatch, background refresh) and reports it through
+    # the logger - that is the whole point of those catch blocks.
+    active: false
+  SwallowedException:
+    # Same boundaries: some catches intentionally discard the cause after
+    # logging or after mapping it to a typed SDK exception.
+    active: false
+  InstanceOfCheckForException:
+    active: false
+
+formatting:
+  # detekt-formatting wraps ktlint. Kept advisory-free: the rules below are the
+  # ones that disagree with this codebase's deliberate layout.
+  MaximumLineLength:
+    maxLineLength: 140
+  ArgumentListWrapping:
+    active: false
+  ParameterListWrapping:
+    active: false
+  FunctionSignature:
+    active: false
+  Wrapping:
+    active: false
+  MultiLineIfElse:
+    active: false
+  NoConsecutiveComments:
+    active: false
+  TrailingCommaOnCallSite:
+    active: false
+  TrailingCommaOnDeclarationSite:
+    active: false
+  Indentation:
+    active: false
+  CommentWrapping:
+    active: false
+  EnumWrapping:
+    active: false
+  IfElseWrapping:
+    active: false
+  ClassName:
+    active: false
+  FunctionName:
+    active: false

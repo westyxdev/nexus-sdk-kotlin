@@ -1,0 +1,25 @@
+public final class dev/westyx/nexus/openfeature/NexusProvider : dev/openfeature/sdk/FeatureProvider {
+	public fun <init> (Ldev/westyx/nexus/NexusClient;Ldev/westyx/nexus/openfeature/NexusProviderOptions;)V
+	public synthetic fun <init> (Ldev/westyx/nexus/NexusClient;Ldev/westyx/nexus/openfeature/NexusProviderOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun getBooleanEvaluation (Ljava/lang/String;Ljava/lang/Boolean;Ldev/openfeature/sdk/EvaluationContext;)Ldev/openfeature/sdk/ProviderEvaluation;
+	public fun getBooleanEvaluation (Ljava/lang/String;ZLdev/openfeature/sdk/EvaluationContext;)Ldev/openfeature/sdk/ProviderEvaluation;
+	public fun getDoubleEvaluation (Ljava/lang/String;DLdev/openfeature/sdk/EvaluationContext;)Ldev/openfeature/sdk/ProviderEvaluation;
+	public synthetic fun getDoubleEvaluation (Ljava/lang/String;Ljava/lang/Double;Ldev/openfeature/sdk/EvaluationContext;)Ldev/openfeature/sdk/ProviderEvaluation;
+	public fun getIntegerEvaluation (Ljava/lang/String;ILdev/openfeature/sdk/EvaluationContext;)Ldev/openfeature/sdk/ProviderEvaluation;
+	public synthetic fun getIntegerEvaluation (Ljava/lang/String;Ljava/lang/Integer;Ldev/openfeature/sdk/EvaluationContext;)Ldev/openfeature/sdk/ProviderEvaluation;
+	public fun getMetadata ()Ldev/openfeature/sdk/Metadata;
+	public fun getObjectEvaluation (Ljava/lang/String;Ldev/openfeature/sdk/Value;Ldev/openfeature/sdk/EvaluationContext;)Ldev/openfeature/sdk/ProviderEvaluation;
+	public fun getProviderHooks ()Ljava/util/List;
+	public fun getStringEvaluation (Ljava/lang/String;Ljava/lang/String;Ldev/openfeature/sdk/EvaluationContext;)Ldev/openfeature/sdk/ProviderEvaluation;
+	public fun shutdown ()V
+}
+
+public final class dev/westyx/nexus/openfeature/NexusProviderOptions {
+	public synthetic fun <init> (JIJLorg/slf4j/Logger;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (JIJLorg/slf4j/Logger;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAddonSuppression-UwyO8pc ()J
+	public final fun getLogger ()Lorg/slf4j/Logger;
+	public final fun getMaxTargetingKeys ()I
+	public final fun getTargetingTtl-UwyO8pc ()J
+}
+

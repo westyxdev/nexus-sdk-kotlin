@@ -1,0 +1,60 @@
+#
+# Single source of truth for every dependency version in this build.
+#
+# Both the root SDK project and the sub-projects resolve their versions from
+# here, so a bump happens in exactly one place. Verified against
+# https://repo1.maven.org/maven2 maven-metadata.xml on 2026-07-29.
+#
+[versions]
+kotlin = "2.4.10"
+ktor = "3.5.1"
+coroutines = "1.11.0"
+serialization = "1.11.0"
+slf4j = "2.0.18"
+# AWS SDK for Java v2 - optional, used ONLY by the "aws_iam" WIF provider.
+awsSdk = "2.49.5"
+openfeature = "1.22.0"
+mockk = "1.14.11"
+# detekt 2.x is still alpha (dev.detekt:2.0.0-alpha.5), so the build stays on
+# the latest stable 1.x line.
+detekt = "1.23.8"
+kover = "0.9.9"
+# Test-classpath transitive CVE floors (CVE-2026-54399, CVE-2026-54428, CVE-2026-64607).
+httpcore5 = "5.4.3"
+httpclient5 = "5.6.3"
+
+[libraries]
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
+ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
+ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
+
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
+
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+slf4j-simple = { module = "org.slf4j:slf4j-simple", version.ref = "slf4j" }
+
+awssdk-auth = { module = "software.amazon.awssdk:auth", version.ref = "awsSdk" }
+awssdk-regions = { module = "software.amazon.awssdk:regions", version.ref = "awsSdk" }
+awssdk-http-client-spi = { module = "software.amazon.awssdk:http-client-spi", version.ref = "awsSdk" }
+awssdk-imds = { module = "software.amazon.awssdk:imds", version.ref = "awsSdk" }
+
+openfeature-sdk = { module = "dev.openfeature:sdk", version.ref = "openfeature" }
+
+mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
+detekt-formatting = { module = "io.gitlab.arturbosch.detekt:detekt-formatting", version.ref = "detekt" }
+apache-httpcore5 = { module = "org.apache.httpcomponents.core5:httpcore5", version.ref = "httpcore5" }
+apache-httpcore5-h2 = { module = "org.apache.httpcomponents.core5:httpcore5-h2", version.ref = "httpcore5" }
+apache-httpclient5 = { module = "org.apache.httpcomponents.client5:httpclient5", version.ref = "httpclient5" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
