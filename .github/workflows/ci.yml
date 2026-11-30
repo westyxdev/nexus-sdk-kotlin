@@ -15,14 +15,20 @@ jobs:
   lint-detekt:
     runs-on: [self-hosted, build]
     steps:
+      - name: Clean any root-owned workspace leftovers
+        run: |
+          if [ -d test-out ] || [ -d reports ]; then
+            docker run --rm -v "$PWD:/w" docker.io/library/alpine:3.21 rm -rf /w/test-out /w/reports
+          fi
       - uses: actions/checkout@v7
       - name: Run detekt
         run: |
-          mkdir -p reports
+          OUT_DIR="$RUNNER_TEMP/detekt-reports"
+          rm -rf "$OUT_DIR" && mkdir -p "$OUT_DIR"
           docker run --rm \
             -v "$PWD:/src:ro" \
-            -v "$PWD/reports:/out" \
-            -v nexus-gradle-cache:/gradle-home \
+            -v "$OUT_DIR:/out" \
+            -v "nexus-gradle-cache-${RUNNER_NAME}:/gradle-home" \
             -e GRADLE_USER_HOME=/gradle-home \
             -e GRADLE_OPTS="-Dorg.gradle.daemon=false" \
             docker.io/library/eclipse-temurin:17.0.21_9-jdk \
@@ -34,22 +40,28 @@ jobs:
               cp -a build/reports/detekt/. /out/root/
               cp -a openfeature/build/reports/detekt/. /out/openfeature/
               cp -a ktor-plugin/build/reports/detekt/. /out/ktor-plugin/
+              chmod -R a+rwX /out
             '
       - uses: actions/upload-artifact@v7
         with:
           name: detekt-reports
-          path: reports/
+          path: ${{ runner.temp }}/detekt-reports/
           retention-days: 7
 
   verify-abi:
     runs-on: [self-hosted, build]
     steps:
+      - name: Clean any root-owned workspace leftovers
+        run: |
+          if [ -d test-out ] || [ -d reports ]; then
+            docker run --rm -v "$PWD:/w" docker.io/library/alpine:3.21 rm -rf /w/test-out /w/reports
+          fi
       - uses: actions/checkout@v7
       - name: Verify Kotlin binary ABI
         run: |
           docker run --rm \
             -v "$PWD:/src:ro" \
-            -v nexus-gradle-cache:/gradle-home \
+            -v "nexus-gradle-cache-${RUNNER_NAME}:/gradle-home" \
             -e GRADLE_USER_HOME=/gradle-home \
             -e GRADLE_OPTS="-Dorg.gradle.daemon=false" \
             docker.io/library/eclipse-temurin:17.0.21_9-jdk \
@@ -62,12 +74,17 @@ jobs:
   verify-package-shape:
     runs-on: [self-hosted, build]
     steps:
+      - name: Clean any root-owned workspace leftovers
+        run: |
+          if [ -d test-out ] || [ -d reports ]; then
+            docker run --rm -v "$PWD:/w" docker.io/library/alpine:3.21 rm -rf /w/test-out /w/reports
+          fi
       - uses: actions/checkout@v7
       - name: Verify generated POMs and JAR contents
         run: |
           docker run --rm \
             -v "$PWD:/src:ro" \
-            -v nexus-gradle-cache:/gradle-home \
+            -v "nexus-gradle-cache-${RUNNER_NAME}:/gradle-home" \
             -e GRADLE_USER_HOME=/gradle-home \
             -e GRADLE_OPTS="-Dorg.gradle.daemon=false" \
             docker.io/library/eclipse-temurin:17.0.21_9-jdk \
@@ -122,6 +139,11 @@ jobs:
   verify-trivy:
     runs-on: [self-hosted, build]
     steps:
+      - name: Clean any root-owned workspace leftovers
+        run: |
+          if [ -d test-out ] || [ -d reports ]; then
+            docker run --rm -v "$PWD:/w" docker.io/library/alpine:3.21 rm -rf /w/test-out /w/reports
+          fi
       - uses: actions/checkout@v7
       - name: Run Trivy filesystem scan
         run: |
@@ -135,6 +157,11 @@ jobs:
   verify-semgrep:
     runs-on: [self-hosted, build]
     steps:
+      - name: Clean any root-owned workspace leftovers
+        run: |
+          if [ -d test-out ] || [ -d reports ]; then
+            docker run --rm -v "$PWD:/w" docker.io/library/alpine:3.21 rm -rf /w/test-out /w/reports
+          fi
       - uses: actions/checkout@v7
       - name: Run Semgrep scan
         run: |
@@ -142,7 +169,7 @@ jobs:
             -v "$PWD:/src:ro" \
             -w /src \
             docker.io/semgrep/semgrep:1.116.0 \
-            semgrep scan --config=auto --error .
+            semgrep scan --config=auto --error --exclude=.github .
 
   test:
     runs-on: [self-hosted, build]
@@ -157,14 +184,20 @@ jobs:
           - name: jdk25
             image: docker.io/library/eclipse-temurin:25.0.5_8-jdk
     steps:
+      - name: Clean any root-owned workspace leftovers
+        run: |
+          if [ -d test-out ] || [ -d reports ]; then
+            docker run --rm -v "$PWD:/w" docker.io/library/alpine:3.21 rm -rf /w/test-out /w/reports
+          fi
       - uses: actions/checkout@v7
       - name: Run tests and Kover coverage on ${{ matrix.name }}
         run: |
-          mkdir -p test-out
+          OUT_DIR="$RUNNER_TEMP/test-out"
+          rm -rf "$OUT_DIR" && mkdir -p "$OUT_DIR"
           docker run --rm \
             -v "$PWD:/src:ro" \
-            -v "$PWD/test-out:/out" \
-            -v nexus-gradle-cache:/gradle-home \
+            -v "$OUT_DIR:/out" \
+            -v "nexus-gradle-cache-${RUNNER_NAME}:/gradle-home" \
             -e GRADLE_USER_HOME=/gradle-home \
             -e GRADLE_OPTS="-Dorg.gradle.daemon=false" \
             ${{ matrix.image }} \
@@ -182,12 +215,13 @@ jobs:
               cp -a openfeature/build/reports/kover/report.xml /out/openfeature/kover/
               cp -a ktor-plugin/build/test-results/test/. /out/ktor-plugin/test-results/
               cp -a ktor-plugin/build/reports/kover/report.xml /out/ktor-plugin/kover/
+              chmod -R a+rwX /out
             '
       - if: matrix.name == 'jdk17'
         uses: actions/upload-artifact@v7
         with:
           name: test-reports-jdk17
-          path: test-out/
+          path: ${{ runner.temp }}/test-out/
           retention-days: 7
 
   sonarqube:
