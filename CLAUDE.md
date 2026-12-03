@@ -29,5 +29,4 @@ A pushed tag is necessary but not sufficient: confirm all three artifacts are ac
 
 ## Docs to update on release
 - This repo's own README + CHANGELOG
-- This SDK's wiki - a separate git repository (`kotlin.wiki`)
 - This SDK's page in the `public-documentation` repository's `sdks/kotlin` directory, sibling to this repo, plus the Kotlin row in that same repository's cross-SDK matrix (`sdks/overview.mdx`)
