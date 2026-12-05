@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.21.0] - 2026-12-05
+
+### Added
+
+- **Azure AKS Workload Identity Entra ID `client_assertion` exchange:** when `$AZURE_FEDERATED_TOKEN_FILE` is set and the configured audience starts with `api://` (via `WifCredential.Azure(audience = "api://<client-id>")` or `WifCredential.Auto(audience = "api://<client-id>")`), the SDK exchanges the projected Kubernetes JWT at `${AZURE_AUTHORITY_HOST}/${AZURE_TENANT_ID}/oauth2/v2.0/token` for an Entra ID access token scoped to `<audience>/.default`.
+
+### Changed
+
+- **Azure AKS `api://` audience routing:** AKS workloads that previously passed an `api://` audience on `WifCredential.Azure` or `WifCredential.Auto` with `$AZURE_FEDERATED_TOKEN_FILE` now exchange the projected JWT with Entra ID (requiring `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, and `AZURE_AUTHORITY_HOST`) instead of sending the projected file directly. Leave `audience = null` on `WifCredential.Azure` (or use a non-`api://` audience such as the default on `WifCredential.Auto`) to keep the direct projected-file path.
+
+### Security
+
+- **Entra ID token exchange hardening:** strictly validates `audience`, `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_AUTHORITY_HOST` (HTTPS-only, no userinfo/query/fragment/path), and the projected OIDC token on every fresh file read; uses a dedicated HTTP client that refuses redirects, sends no cookies, enforces a 10 s timeout, caps responses at 64 KiB, requires HTTP 200 with a non-empty `access_token`, and redacts assertions and Entra error bodies from all exceptions.
+
 ## [0.19.0] - 2026-11-27
 
 ### Added

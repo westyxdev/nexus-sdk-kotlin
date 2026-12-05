@@ -105,18 +105,21 @@ public sealed interface WifCredential {
      * token for [audience].
      *
      * [audience] is your app registration's Application ID URI
-     * (`api://<client-id>`). Leave it null on AKS Workload Identity, where the
-     * projected file carries its own; IMDS has no valid default, so it is an
-     * error there rather than a request the SDK guesses at.
+     * (`api://<client-id>`). On AKS Workload Identity, setting [audience]
+     * exchanges the projected federated JWT at Entra ID's v2.0 token endpoint
+     * (`$AZURE_AUTHORITY_HOST`, `$AZURE_TENANT_ID`, `$AZURE_CLIENT_ID`) for an
+     * Entra ID access token scoped to `<audience>/.default`; leaving it null
+     * sends the projected file directly. IMDS has no valid default, so
+     * [audience] is required there.
      */
     public data class Azure(
         public val audience: String? = null,
     ) : WifCredential {
         init {
             audience?.let {
-                require(isValidAzureImdsAudience(it)) {
+                require(isValidAzureApiAudience(it)) {
                     "WifCredential.Azure audience must be your app registration's Application ID " +
-                        "URI (api://<client-id>) with no whitespace"
+                        "URI (api://<client-id>) with no whitespace, query string, or fragment"
                 }
             }
         }
