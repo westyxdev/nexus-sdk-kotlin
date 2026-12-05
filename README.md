@@ -17,7 +17,7 @@ milliseconds of a change. A Ktor server plugin and an OpenFeature provider ship 
 | `dev.westyx.nexus:nexus-ktor-plugin` | The Ktor server plugin (`install(Nexus) { … }`) |
 
 The three release together and share one version number. JVM 17 or newer; every release is tested
-on JDK 17, 21 and 25. Latest release: **v0.20.2** - see the
+on JDK 17, 21 and 25. Latest release: **v0.21.0** - see the
 [version history](https://docs.westyx.dev/sdks/kotlin/version-history).
 
 ## Install
@@ -30,7 +30,7 @@ repositories {
 }
 
 dependencies {
-    implementation("dev.westyx.nexus:nexus-kotlin-sdk:0.20.2")
+    implementation("dev.westyx.nexus:nexus-kotlin-sdk:0.21.0")
     implementation("io.ktor:ktor-client-cio:3.5.1")
 }
 ```

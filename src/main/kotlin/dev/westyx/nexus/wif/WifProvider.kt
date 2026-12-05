@@ -29,16 +29,11 @@ import java.time.Instant
 /** The audience requested when a provider needs one and the caller sets none. */
 public const val DEFAULT_WIF_AUDIENCE: String = "westyx-nexus"
 
-private const val AZURE_AUDIENCE_PREFIX = "api://"
-
-/**
- * Validates an Azure IMDS audience without trimming: must start with `api://`,
- * carry a non-empty identifier after the prefix, and contain no whitespace.
- */
-internal fun isValidAzureImdsAudience(audience: String): Boolean =
-    audience.startsWith(AZURE_AUDIENCE_PREFIX) &&
-        audience.length > AZURE_AUDIENCE_PREFIX.length &&
-        audience.none { it.isWhitespace() }
+/** Groups lazy/optional HTTP clients used during WIF credential resolution. */
+internal class WifClients(
+    val metadataClientProvider: () -> HttpClient,
+    val entra: EntraOptions = EntraOptions(),
+)
 
 /**
  * Threaded as a parameter, never a mutable global: a process-wide test seam is
@@ -182,7 +177,7 @@ internal suspend fun resolveCredentialSource(
 ): WifCredentialSource = resolveCredentialSource(
     config = config,
     baseUrl = baseUrl,
-    metadataClientProvider = { metadataClient },
+    clients = WifClients({ metadataClient }),
     env = env,
     credentialsDir = credentialsDir,
     clock = clock,
@@ -192,7 +187,7 @@ internal suspend fun resolveCredentialSource(
 internal suspend fun resolveCredentialSource(
     config: WifConfig,
     baseUrl: String,
-    metadataClientProvider: () -> HttpClient,
+    clients: WifClients,
     env: EnvReader = systemEnvReader,
     credentialsDir: Path? = null,
     clock: Clock = Clock.systemUTC(),
@@ -229,7 +224,7 @@ internal suspend fun resolveCredentialSource(
             requireDeveloperSession(baseUrl, env, credentialsDir, clock, log)
 
         is WifCredential.Gcp -> {
-            val client = metadataClientProvider()
+            val client = clients.metadataClientProvider()
             exchangeOf(
                 serverId,
                 credential.audience,
@@ -243,14 +238,14 @@ internal suspend fun resolveCredentialSource(
         is WifCredential.Azure -> exchangeOf(
             serverId,
             credential.audience,
-            azurePayloadProvider(credential.audience, metadataClientProvider, env),
+            azurePayloadProvider(credential.audience, clients, env),
         )
 
         is WifCredential.Custom ->
             exchangeOf(serverId, credential.audience, credential.source)
 
         is WifCredential.Auto -> autoDetectCredentialSource(
-            credential, baseUrl, metadataClientProvider, env, credentialsDir, clock, log,
+            credential, baseUrl, clients, env, credentialsDir, clock, log,
         )
     }
 }
@@ -284,7 +279,7 @@ internal fun exchangeRequestBody(credential: ExchangeCredential): String = when 
     )
 }
 
-private suspend fun isReadableRegularFile(path: Path): Boolean = withContext(Dispatchers.IO) {
+internal suspend fun isReadableRegularFile(path: Path): Boolean = withContext(Dispatchers.IO) {
     Files.isRegularFile(path) && Files.isReadable(path)
 }
 
@@ -312,7 +307,7 @@ private fun requireEnvPath(env: EnvReader, name: String, provider: WifProvider):
             "nexus: WIF provider \"$provider\" requires the $name environment variable to name a token file"
         )
 
-private suspend fun readTokenFile(path: Path): String? = withContext(Dispatchers.IO) {
+internal suspend fun readTokenFile(path: Path): String? = withContext(Dispatchers.IO) {
     runCatching {
         if (!Files.isRegularFile(path)) return@runCatching null
         val bytes = Files.newInputStream(path).use { stream ->
@@ -335,7 +330,7 @@ internal suspend fun autoDetectCredentialSource(
 ): WifCredentialSource = autoDetectCredentialSource(
     credential = credential,
     baseUrl = baseUrl,
-    metadataClientProvider = { metadataClient },
+    clients = WifClients({ metadataClient }),
     env = env,
     credentialsDir = credentialsDir,
     clock = clock,
@@ -346,7 +341,7 @@ internal suspend fun autoDetectCredentialSource(
 internal suspend fun autoDetectCredentialSource(
     credential: WifCredential.Auto,
     baseUrl: String,
-    metadataClientProvider: () -> HttpClient,
+    clients: WifClients,
     env: EnvReader = systemEnvReader,
     credentialsDir: Path? = null,
     clock: Clock = Clock.systemUTC(),
@@ -362,11 +357,15 @@ internal suspend fun autoDetectCredentialSource(
         log.debug("nexus: WIF auto-detected the AWS IRSA token file")
         return exchangeOf(serverId, null, fileTokenProvider(path, WifProvider.AWS, ""))
     }
-    env(AZURE_FEDERATED_TOKEN_ENV)?.takeIf { it.isNotBlank() && isReadableRegularFile(Path.of(it)) }?.let { path ->
+    env(AZURE_FEDERATED_TOKEN_ENV)?.takeIf { it.isNotBlank() && isReadableRegularFile(Path.of(it)) }?.let {
         log.debug("nexus: WIF auto-detected the Azure federated token file")
-        return exchangeOf(serverId, null, fileTokenProvider(path, WifProvider.AZURE, ""))
+        return exchangeOf(
+            serverId,
+            credential.audience,
+            azurePayloadProvider(credential.audience, clients, env),
+        )
     }
-    val metadataClient = metadataClientProvider()
+    val metadataClient = clients.metadataClientProvider()
     if (probeMetadata(metadataClient, GCP_PROBE_URL, "Metadata-Flavor", "Google")) {
         log.debug("nexus: WIF auto-detected the GCE metadata server")
         return exchangeOf(
@@ -380,7 +379,7 @@ internal suspend fun autoDetectCredentialSource(
         return exchangeOf(
             serverId,
             credential.audience,
-            azurePayloadProvider(credential.audience, { metadataClient }, env),
+            azurePayloadProvider(credential.audience, WifClients({ metadataClient }, clients.entra), env),
         )
     }
     developerSessionOrNull(baseUrl, env, credentialsDir, clock, log)?.let {
@@ -402,30 +401,63 @@ internal suspend fun azurePayloadProvider(
     audience: String?,
     metadataClient: HttpClient,
     env: EnvReader = systemEnvReader,
-): ExchangePayloadProvider = azurePayloadProvider(audience, { metadataClient }, env)
+    entra: EntraOptions = EntraOptions(),
+): ExchangePayloadProvider = azurePayloadProvider(audience, WifClients({ metadataClient }, entra), env)
 
 internal suspend fun azurePayloadProvider(
     audience: String?,
-    metadataClientProvider: () -> HttpClient,
+    clients: WifClients,
     env: EnvReader = systemEnvReader,
 ): ExchangePayloadProvider {
     val federated = env(AZURE_FEDERATED_TOKEN_ENV)
     if (!federated.isNullOrBlank()) {
+        if (audience != null && audience.trim().startsWith(AZURE_AUDIENCE_PREFIX)) {
+            return resolveAzureEntraProvider(federated, audience, clients.entra, env)
+        }
         return fileTokenProvider(
             path = federated,
             provider = WifProvider.AZURE,
             hint = "$AZURE_FEDERATED_TOKEN_ENV must point at a readable projected token file",
         )
     }
-    if (audience == null || !isValidAzureImdsAudience(audience)) {
+    if (audience == null || !isValidAzureApiAudience(audience)) {
         throw NexusWifNotConfiguredException(
             "nexus: the Azure IMDS path requires an audience set to your app registration's " +
                 "Application ID URI (api://<client-id>) with no whitespace - WifCredential.Azure(audience = ...), or " +
                 "WifCredential.Auto(audience = ...) when auto-detection reaches IMDS"
         )
     }
-    val metadataClient = metadataClientProvider()
+    val metadataClient = clients.metadataClientProvider()
     return payloadProvider { oidcPayload(readAzureImdsToken(audience, metadataClient)) }
+}
+
+private suspend fun resolveAzureEntraProvider(
+    federatedPath: String,
+    audience: String,
+    entra: EntraOptions,
+    env: EnvReader,
+): ExchangePayloadProvider {
+    if (!isValidAzureApiAudience(audience)) {
+        throw NexusWifNotConfiguredException(
+            "nexus: the AKS Entra ID path requires an audience set to your app registration's " +
+                "Application ID URI (api://<client-id>) with no whitespace, query string, or fragment"
+        )
+    }
+    val file = Path.of(federatedPath)
+    if (!isReadableRegularFile(file)) {
+        throw NexusWifNotConfiguredException(
+            "nexus: WIF provider \"${WifProvider.AZURE}\" found no readable token file at \"$federatedPath\" - " +
+                "$AZURE_FEDERATED_TOKEN_ENV must point at a readable projected token file"
+        )
+    }
+    val config = EntraEndpointConfig(
+        authorityHost = validateAzureAuthorityHost(env(AZURE_AUTHORITY_HOST_ENV), entra.allowLoopbackHttp),
+        tenantId = validateAzureTenantId(env(AZURE_TENANT_ID_ENV)),
+        clientId = validateAzureClientId(env(AZURE_CLIENT_ID_ENV)),
+        audience = audience,
+    )
+    val hc = entra.client ?: buildEntraTokenClient(entra.engine)
+    return azureEntraPayloadProvider(file, config, hc, ownsClient = entra.client == null)
 }
 
 private suspend fun readGcpToken(audience: String, client: HttpClient): String? = catchingExceptCancellation {

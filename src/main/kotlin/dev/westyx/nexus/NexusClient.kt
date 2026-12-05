@@ -1,6 +1,8 @@
 package dev.westyx.nexus
 
+import dev.westyx.nexus.wif.EntraOptions
 import dev.westyx.nexus.wif.EnvReader
+import dev.westyx.nexus.wif.WifClients
 import dev.westyx.nexus.wif.WifCredentialSource
 import dev.westyx.nexus.wif.WifProvider
 import dev.westyx.nexus.wif.buildMetadataClient
@@ -447,7 +449,7 @@ public class NexusClient private constructor(
                 }
                 try {
                     credential = resolveCredentialSource(
-                        wif, baseUrl, metadataClientProvider,
+                        wif, baseUrl, WifClients(metadataClientProvider, EntraOptions(engine = engine)),
                         env = env, credentialsDir = credentialsDir, clock = clock, log = log,
                     )
                 } catch (e: Exception) {
