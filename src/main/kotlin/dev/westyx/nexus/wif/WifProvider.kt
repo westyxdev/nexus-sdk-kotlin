@@ -346,13 +346,10 @@ internal suspend fun autoDetectCredentialSource(
     credentialsDir: Path? = null,
     clock: Clock = Clock.systemUTC(),
     log: Logger,
+    k8sTokenPath: Path = Path.of(K8S_TOKEN_PATH),
 ): WifCredentialSource {
     // Derived here rather than passed in - it is always serverIdOf(baseUrl).
     val serverId = serverIdOf(baseUrl)
-    if (isReadableRegularFile(Path.of(K8S_TOKEN_PATH))) {
-        log.debug("nexus: WIF auto-detected the Kubernetes projected token")
-        return exchangeOf(serverId, null, fileTokenProvider(K8S_TOKEN_PATH, WifProvider.KUBERNETES, ""))
-    }
     env(AWS_TOKEN_ENV)?.takeIf { it.isNotBlank() && isReadableRegularFile(Path.of(it)) }?.let { path ->
         log.debug("nexus: WIF auto-detected the AWS IRSA token file")
         return exchangeOf(serverId, null, fileTokenProvider(path, WifProvider.AWS, ""))
@@ -364,6 +361,10 @@ internal suspend fun autoDetectCredentialSource(
             credential.audience,
             azurePayloadProvider(credential.audience, clients, env),
         )
+    }
+    if (isReadableRegularFile(k8sTokenPath)) {
+        log.debug("nexus: WIF auto-detected the Kubernetes projected token")
+        return exchangeOf(serverId, null, fileTokenProvider(k8sTokenPath.toString(), WifProvider.KUBERNETES, ""))
     }
     val metadataClient = clients.metadataClientProvider()
     if (probeMetadata(metadataClient, GCP_PROBE_URL, "Metadata-Flavor", "Google")) {
@@ -388,8 +389,9 @@ internal suspend fun autoDetectCredentialSource(
     }
     throw NexusWifNotConfiguredException(
         "nexus: WIF is enabled with the auto credential but no workload credential was found. " +
-            "Probed: the Kubernetes projected token ($K8S_TOKEN_PATH), \$$AWS_TOKEN_ENV, " +
-            "\$$AZURE_FEDERATED_TOKEN_ENV, the GCE metadata server, Azure IMDS, and a Westyx " +
+            "Probed: \$$AWS_TOKEN_ENV, \$$AZURE_FEDERATED_TOKEN_ENV, " +
+            "the Kubernetes projected token ($K8S_TOKEN_PATH), " +
+            "the GCE metadata server, Azure IMDS, and a Westyx " +
             "developer credential (\$$DEV_TOKEN_ENV or $DEV_CREDENTIALS_FILE - run " +
             "\"westyx dev setup --service=<your-service>\" for local development). Select a " +
             "credential explicitly, supply WifCredential.Custom, or disable WIF - the SDK will " +
