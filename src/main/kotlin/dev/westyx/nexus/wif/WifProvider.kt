@@ -245,7 +245,15 @@ internal suspend fun resolveCredentialSource(
             exchangeOf(serverId, credential.audience, credential.source)
 
         is WifCredential.Auto -> autoDetectCredentialSource(
-            credential, baseUrl, clients, env, credentialsDir, clock, log,
+            credential = credential,
+            baseUrl = baseUrl,
+            clients = clients,
+            environment = AutoDetectEnvironment(
+                env = env,
+                credentialsDir = credentialsDir,
+                clock = clock,
+            ),
+            log = log,
         )
     }
 }
@@ -318,6 +326,13 @@ internal suspend fun readTokenFile(path: Path): String? = withContext(Dispatcher
     }.getOrNull()
 }
 
+internal data class AutoDetectEnvironment(
+    val env: EnvReader = systemEnvReader,
+    val credentialsDir: Path? = null,
+    val k8sTokenPath: Path = Path.of(K8S_TOKEN_PATH),
+    val clock: Clock = Clock.systemUTC(),
+)
+
 @Suppress("LongParameterList")
 internal suspend fun autoDetectCredentialSource(
     credential: WifCredential.Auto,
@@ -331,40 +346,38 @@ internal suspend fun autoDetectCredentialSource(
     credential = credential,
     baseUrl = baseUrl,
     clients = WifClients({ metadataClient }),
-    env = env,
-    credentialsDir = credentialsDir,
-    clock = clock,
+    environment = AutoDetectEnvironment(
+        env = env,
+        credentialsDir = credentialsDir,
+        clock = clock,
+    ),
     log = log,
 )
 
-@Suppress("LongParameterList")
 internal suspend fun autoDetectCredentialSource(
     credential: WifCredential.Auto,
     baseUrl: String,
     clients: WifClients,
-    env: EnvReader = systemEnvReader,
-    credentialsDir: Path? = null,
-    clock: Clock = Clock.systemUTC(),
+    environment: AutoDetectEnvironment = AutoDetectEnvironment(),
     log: Logger,
-    k8sTokenPath: Path = Path.of(K8S_TOKEN_PATH),
 ): WifCredentialSource {
     // Derived here rather than passed in - it is always serverIdOf(baseUrl).
     val serverId = serverIdOf(baseUrl)
-    env(AWS_TOKEN_ENV)?.takeIf { it.isNotBlank() && isReadableRegularFile(Path.of(it)) }?.let { path ->
+    environment.env(AWS_TOKEN_ENV)?.takeIf { it.isNotBlank() && isReadableRegularFile(Path.of(it)) }?.let { path ->
         log.debug("nexus: WIF auto-detected the AWS IRSA token file")
         return exchangeOf(serverId, null, fileTokenProvider(path, WifProvider.AWS, ""))
     }
-    env(AZURE_FEDERATED_TOKEN_ENV)?.takeIf { it.isNotBlank() && isReadableRegularFile(Path.of(it)) }?.let {
+    environment.env(AZURE_FEDERATED_TOKEN_ENV)?.takeIf { it.isNotBlank() && isReadableRegularFile(Path.of(it)) }?.let {
         log.debug("nexus: WIF auto-detected the Azure federated token file")
         return exchangeOf(
             serverId,
             credential.audience,
-            azurePayloadProvider(credential.audience, clients, env),
+            azurePayloadProvider(credential.audience, clients, environment.env),
         )
     }
-    if (isReadableRegularFile(k8sTokenPath)) {
+    if (isReadableRegularFile(environment.k8sTokenPath)) {
         log.debug("nexus: WIF auto-detected the Kubernetes projected token")
-        return exchangeOf(serverId, null, fileTokenProvider(k8sTokenPath.toString(), WifProvider.KUBERNETES, ""))
+        return exchangeOf(serverId, null, fileTokenProvider(environment.k8sTokenPath.toString(), WifProvider.KUBERNETES, ""))
     }
     val metadataClient = clients.metadataClientProvider()
     if (probeMetadata(metadataClient, GCP_PROBE_URL, "Metadata-Flavor", "Google")) {
@@ -380,10 +393,10 @@ internal suspend fun autoDetectCredentialSource(
         return exchangeOf(
             serverId,
             credential.audience,
-            azurePayloadProvider(credential.audience, WifClients({ metadataClient }, clients.entra), env),
+            azurePayloadProvider(credential.audience, WifClients({ metadataClient }, clients.entra), environment.env),
         )
     }
-    developerSessionOrNull(baseUrl, env, credentialsDir, clock, log)?.let {
+    developerSessionOrNull(baseUrl, environment.env, environment.credentialsDir, environment.clock, log)?.let {
         log.debug("nexus: WIF auto-detected a Westyx developer credential")
         return it
     }

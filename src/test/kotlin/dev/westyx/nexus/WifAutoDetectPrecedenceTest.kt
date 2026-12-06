@@ -5,6 +5,7 @@ import dev.westyx.nexus.wif.AZURE_AUTHORITY_HOST_ENV
 import dev.westyx.nexus.wif.AZURE_CLIENT_ID_ENV
 import dev.westyx.nexus.wif.AZURE_FEDERATED_TOKEN_ENV
 import dev.westyx.nexus.wif.AZURE_TENANT_ID_ENV
+import dev.westyx.nexus.wif.AutoDetectEnvironment
 import dev.westyx.nexus.wif.EntraOptions
 import dev.westyx.nexus.wif.EnvReader
 import dev.westyx.nexus.wif.WifClients
@@ -56,12 +57,14 @@ class WifAutoDetectPrecedenceTest {
                 credential = WifCredential.Auto(),
                 baseUrl = "https://svc.example.dev",
                 clients = WifClients({ noopMetadataClient() }),
-                env = envOf(
-                    AWS_TOKEN_ENV to awsFile.toString(),
-                    AZURE_FEDERATED_TOKEN_ENV to azureFile.toString(),
+                environment = AutoDetectEnvironment(
+                    env = envOf(
+                        AWS_TOKEN_ENV to awsFile.toString(),
+                        AZURE_FEDERATED_TOKEN_ENV to azureFile.toString(),
+                    ),
+                    k8sTokenPath = k8sFile,
                 ),
                 log = log,
-                k8sTokenPath = k8sFile,
             ).also { toClose.add(it) }
             val awsBody = json.parseToJsonElement((awsSource as WifCredentialSource.Exchange).payload()).jsonObject
             assertEquals("aws-irsa-jwt", awsBody["oidc_token"]!!.jsonPrimitive.content)
@@ -83,9 +86,11 @@ class WifAutoDetectPrecedenceTest {
                 credential = WifCredential.Auto(),
                 baseUrl = "https://svc.example.dev",
                 clients = WifClients({ noopMetadataClient() }),
-                env = envOf(AZURE_FEDERATED_TOKEN_ENV to azureFile.toString()),
+                environment = AutoDetectEnvironment(
+                    env = envOf(AZURE_FEDERATED_TOKEN_ENV to azureFile.toString()),
+                    k8sTokenPath = k8sFile,
+                ),
                 log = log,
-                k8sTokenPath = k8sFile,
             ).also { toClose.add(it) }
             val azureBody = json.parseToJsonElement((azureDirect as WifCredentialSource.Exchange).payload()).jsonObject
             assertEquals("azure-aks-jwt", azureBody["oidc_token"]!!.jsonPrimitive.content)
@@ -108,14 +113,16 @@ class WifAutoDetectPrecedenceTest {
                 credential = WifCredential.Auto(audience = "api://app-1"),
                 baseUrl = "https://svc.example.dev",
                 clients = WifClients({ noopMetadataClient() }, EntraOptions(engine = entraEngine)),
-                env = envOf(
-                    AZURE_FEDERATED_TOKEN_ENV to azureFile.toString(),
-                    AZURE_CLIENT_ID_ENV to "client-1",
-                    AZURE_TENANT_ID_ENV to "tenant-1",
-                    AZURE_AUTHORITY_HOST_ENV to "https://login.microsoftonline.com",
+                environment = AutoDetectEnvironment(
+                    env = envOf(
+                        AZURE_FEDERATED_TOKEN_ENV to azureFile.toString(),
+                        AZURE_CLIENT_ID_ENV to "client-1",
+                        AZURE_TENANT_ID_ENV to "tenant-1",
+                        AZURE_AUTHORITY_HOST_ENV to "https://login.microsoftonline.com",
+                    ),
+                    k8sTokenPath = k8sFile,
                 ),
                 log = log,
-                k8sTokenPath = k8sFile,
             ).also { toClose.add(it) }
             val entraBody = json.parseToJsonElement((entraSource as WifCredentialSource.Exchange).payload()).jsonObject
             assertEquals("entra-over-k8s-token", entraBody["oidc_token"]!!.jsonPrimitive.content)
@@ -138,13 +145,15 @@ class WifAutoDetectPrecedenceTest {
                     credential = WifCredential.Auto(audience = "api://app-1"),
                     baseUrl = "https://svc.example.dev",
                     clients = WifClients({ noopMetadataClient() }),
-                    env = envOf(
-                        AZURE_FEDERATED_TOKEN_ENV to azureFile.toString(),
-                        AZURE_TENANT_ID_ENV to "tenant-1",
-                        AZURE_AUTHORITY_HOST_ENV to "https://login.microsoftonline.com",
+                    environment = AutoDetectEnvironment(
+                        env = envOf(
+                            AZURE_FEDERATED_TOKEN_ENV to azureFile.toString(),
+                            AZURE_TENANT_ID_ENV to "tenant-1",
+                            AZURE_AUTHORITY_HOST_ENV to "https://login.microsoftonline.com",
+                        ),
+                        k8sTokenPath = k8sFile,
                     ),
                     log = log,
-                    k8sTokenPath = k8sFile,
                 )
             }
             assertContains(entraEx.message ?: "", AZURE_CLIENT_ID_ENV)
@@ -165,12 +174,14 @@ class WifAutoDetectPrecedenceTest {
                     credential = WifCredential.Auto(),
                     baseUrl = "https://svc.example.dev",
                     clients = WifClients({ noopMetadataClient() }),
-                    env = envOf(
-                        AWS_TOKEN_ENV to awsVal,
-                        AZURE_FEDERATED_TOKEN_ENV to dir.resolve("missing-azure").toString(),
+                    environment = AutoDetectEnvironment(
+                        env = envOf(
+                            AWS_TOKEN_ENV to awsVal,
+                            AZURE_FEDERATED_TOKEN_ENV to dir.resolve("missing-azure").toString(),
+                        ),
+                        k8sTokenPath = k8sFile,
                     ),
                     log = log,
-                    k8sTokenPath = k8sFile,
                 ).also { toClose.add(it) }
                 val k8sBody = json.parseToJsonElement((k8sSource as WifCredentialSource.Exchange).payload()).jsonObject
                 assertEquals("k8s-sa-jwt", k8sBody["oidc_token"]!!.jsonPrimitive.content)
