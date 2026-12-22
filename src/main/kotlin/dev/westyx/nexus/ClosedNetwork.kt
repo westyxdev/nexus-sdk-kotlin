@@ -99,7 +99,7 @@ internal fun resolveClosedNetwork(
 
     val customCerts = loadPemCertificates(caCertFile, caSource)
     val trustManager = buildCompositeTrustManager(customCerts, caSource)
-    val sslContext = SSLContext.getInstance("TLS").apply {
+    val sslContext = SSLContext.getInstance("TLSv1.3").apply {
         init(null, arrayOf<TrustManager>(trustManager), null)
     }
     return ResolvedClosedNetwork(
