@@ -1,6 +1,8 @@
 public final class dev/westyx/nexus/ktor/NexusPluginConfig {
 	public fun <init> ()V
 	public final fun getApiKey ()Ljava/lang/String;
+	public final fun getCaCertFile ()Ljava/lang/String;
+	public final fun getClosedNetwork ()Ljava/lang/Boolean;
 	public final fun getConnectStream ()Z
 	public final fun getEndpoint ()Ljava/lang/String;
 	public final fun getEngine ()Lio/ktor/client/engine/HttpClientEngine;
@@ -8,10 +10,14 @@ public final class dev/westyx/nexus/ktor/NexusPluginConfig {
 	public final fun getLogger ()Lorg/slf4j/Logger;
 	public final fun getMetadataEngine ()Lio/ktor/client/engine/HttpClientEngine;
 	public final fun getObserver ()Ldev/westyx/nexus/NexusObserver;
+	public final fun getProxyPort ()Ljava/lang/Integer;
+	public final fun getProxyUrl ()Ljava/lang/String;
 	public final fun getSseReconnectCooldown ()[I
 	public final fun getTtl-UwyO8pc ()J
 	public final fun getWif ()Ldev/westyx/nexus/wif/WifConfig;
 	public final fun setApiKey (Ljava/lang/String;)V
+	public final fun setCaCertFile (Ljava/lang/String;)V
+	public final fun setClosedNetwork (Ljava/lang/Boolean;)V
 	public final fun setConnectStream (Z)V
 	public final fun setEndpoint (Ljava/lang/String;)V
 	public final fun setEngine (Lio/ktor/client/engine/HttpClientEngine;)V
@@ -19,6 +25,8 @@ public final class dev/westyx/nexus/ktor/NexusPluginConfig {
 	public final fun setLogger (Lorg/slf4j/Logger;)V
 	public final fun setMetadataEngine (Lio/ktor/client/engine/HttpClientEngine;)V
 	public final fun setObserver (Ldev/westyx/nexus/NexusObserver;)V
+	public final fun setProxyPort (Ljava/lang/Integer;)V
+	public final fun setProxyUrl (Ljava/lang/String;)V
 	public final fun setSseReconnectCooldown ([I)V
 	public final fun setTtl-LRDsOJo (J)V
 	public final fun setWif (Ldev/westyx/nexus/wif/WifConfig;)V

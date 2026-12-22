@@ -31,13 +31,16 @@ dependencies {
     implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.serialization.kotlinx.json)
 
-    // No HTTP engine is declared here. The engine is the application's choice:
-    // pass one to NexusClient.create(engine = ...), or put exactly one Ktor
-    // engine artifact on the classpath and the SDK resolves it. Bundling an
-    // engine would force a second one on any consumer that already has its own.
-    // CIO is a test-only dependency; OkHttp covers the alternate-engine test.
+    // No HTTP engine is declared as an api/implementation dependency here. The
+    // engine is the application's choice: pass one to NexusClient.create(engine = ...),
+    // or put exactly one Ktor engine artifact on the classpath and the SDK resolves
+    // it. OkHttp and Java are compileOnly so closed-network proxy/CA wiring compiles
+    // cleanly without forcing an engine onto consumers.
+    compileOnly(libs.ktor.client.okhttp)
+    compileOnly(libs.ktor.client.java)
     testImplementation(libs.ktor.client.cio)
     testImplementation(libs.ktor.client.okhttp)
+    testImplementation(libs.ktor.client.java)
 
     // Optional: only present on the consumer classpath when they use aws_iam.
     // AwsIamProvider surfaces an actionable NexusWifNotConfiguredException naming
@@ -116,6 +119,14 @@ tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
 // Refresh after a version bump with: ./gradlew resolveAndLockAll --write-locks
 dependencyLocking {
     lockAllConfigurations()
+}
+
+// Keep the Kotlin ABI plugin's Bouncy Castle dependency off vulnerable 1.84
+// (CVE-2026-8763, CVE-2026-13506). Build-time only; never enters any POM.
+allprojects {
+    configurations.configureEach {
+        resolutionStrategy.force("org.bouncycastle:bcprov-jdk18on:1.85")
+    }
 }
 
 // Embed the build version in a classpath resource so X-Nexus-SDK reports the

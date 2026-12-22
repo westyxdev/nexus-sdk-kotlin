@@ -63,10 +63,41 @@ public class NexusPluginConfig {
      */
     public var logger: Logger? = null
 
-    /** Redacts the API key so printing or logging plugin configuration never leaks credentials. */
+    /** Enables closed-network loopback proxy routing when [proxyUrl] is unset. */
+    public var closedNetwork: Boolean? = null
+
+    /** Loopback HTTP CONNECT proxy port (`1..65535`). */
+    public var proxyPort: Int? = null
+
+    /** Explicit `http://` proxy URL (no userinfo, query, fragment, or path other than `/`). */
+    public var proxyUrl: String? = null
+
+    /** Path to a PEM bundle of Root CA certificates augmenting the default JVM trust store. */
+    public var caCertFile: String? = null
+
+    /** Redacts the API key and any proxy URL userinfo so logging plugin config never leaks credentials. */
     override fun toString(): String =
         "NexusPluginConfig(endpoint=$endpoint, apiKey=${if (apiKey.isNullOrEmpty()) "null" else "***"}, " +
             "ttl=$ttl, wif=$wif, observer=${observer::class.simpleName}, " +
             "sseReconnectCooldown=${sseReconnectCooldown?.toList()}, logSyncErrors=$logSyncErrors, " +
-            "connectStream=$connectStream)"
+            "connectStream=$connectStream, closedNetwork=$closedNetwork, proxyPort=$proxyPort, " +
+            "proxyUrl=${proxyUrl?.let(::redactPluginProxyUrl)}, caCertFile=$caCertFile)"
+}
+
+private fun redactPluginProxyUrl(raw: String): String {
+    val cleaned = buildString(raw.length) {
+        for (ch in raw) {
+            append(if (ch.isISOControl()) ' ' else ch)
+        }
+    }
+    val suffixIndex = cleaned.indexOfAny(charArrayOf('?', '#'))
+    val base = if (suffixIndex >= 0) cleaned.substring(0, suffixIndex) else cleaned
+    val suffix = if (suffixIndex >= 0) "${cleaned[suffixIndex]}***" else ""
+    val schemeSep = base.indexOf("://")
+    val authorityStart = if (schemeSep >= 0) schemeSep + 3 else 0
+    val authorityEnd = base.indexOf('/', startIndex = authorityStart).let { if (it < 0) base.length else it }
+    val authority = base.substring(authorityStart, authorityEnd)
+    val at = authority.lastIndexOf('@')
+    if (at < 0) return "$base$suffix"
+    return base.substring(0, authorityStart) + "***@" + base.substring(authorityStart + at + 1) + suffix
 }

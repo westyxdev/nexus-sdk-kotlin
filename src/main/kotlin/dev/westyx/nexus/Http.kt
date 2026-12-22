@@ -3,6 +3,7 @@ package dev.westyx.nexus
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.plugins.DefaultRequest
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -111,11 +112,17 @@ internal suspend fun <T> catchingExceptCancellation(block: suspend () -> T): T? 
 internal fun newHttpClient(
     engine: HttpClientEngine?,
     block: HttpClientConfig<*>.() -> Unit,
+): HttpClient = newHttpClient(engine = engine, engineFactory = null, block = block)
+
+internal fun newHttpClient(
+    engine: HttpClientEngine?,
+    engineFactory: HttpClientEngineFactory<*>?,
+    block: HttpClientConfig<*>.() -> Unit,
 ): HttpClient =
-    if (engine != null) {
-        HttpClient(engine, block)
-    } else {
-        try {
+    when {
+        engine != null -> HttpClient(engine, block)
+        engineFactory != null -> HttpClient(engineFactory, block)
+        else -> try {
             HttpClient(block)
         } catch (e: IllegalStateException) {
             throw NexusNoHttpEngineException(e)
@@ -127,19 +134,30 @@ internal fun newHttpClient(
     }
 
 /** The client used for ordinary API calls. */
-internal fun buildApiClient(engine: HttpClientEngine?): HttpClient = newHttpClient(engine) {
-    // Every request carries a credential (API key or session JWT), so a redirect
-    // to another origin must not be chased - it would resend the header there.
-    followRedirects = false
-    install(DefaultRequest) {
-        header(HEADER_SDK_VERSION, SDK_HEADER_VALUE)
-    }
-    install(ContentNegotiation) { json(nexusJson) }
-    install(HttpTimeout) {
-        requestTimeoutMillis = API_TIMEOUT_MS
-        connectTimeoutMillis = CONNECT_TIMEOUT_MS
-    }
-}
+internal fun buildApiClient(
+    engine: HttpClientEngine?,
+    closedNetwork: ResolvedClosedNetwork = ResolvedClosedNetwork.DISABLED,
+    engineFactory: HttpClientEngineFactory<*>? = null,
+): HttpClient = newHttpClient(
+    engine = engine,
+    engineFactory = engineFactory,
+    block = {
+        // Every request carries a credential (API key or session JWT), so a redirect
+        // to another origin must not be chased - it would resend the header there.
+        followRedirects = false
+        if (closedNetwork.isActive) {
+            engine { configureClosedNetworkEngine(this, closedNetwork) }
+        }
+        install(DefaultRequest) {
+            header(HEADER_SDK_VERSION, SDK_HEADER_VALUE)
+        }
+        install(ContentNegotiation) { json(nexusJson) }
+        install(HttpTimeout) {
+            requestTimeoutMillis = API_TIMEOUT_MS
+            connectTimeoutMillis = CONNECT_TIMEOUT_MS
+        }
+    },
+)
 
 /**
  * The client used for the SSE stream.
@@ -151,19 +169,30 @@ internal fun buildApiClient(engine: HttpClientEngine?): HttpClient = newHttpClie
  * deadline that actually distinguishes "quiet" from "gone". The connect
  * deadline stays in place; lifting the read deadline must not lift that too.
  */
-internal fun buildStreamClient(engine: HttpClientEngine?): HttpClient = newHttpClient(engine) {
-    // The stream request carries the same credential; refuse a redirect for the
-    // same reason the API client does.
-    followRedirects = false
-    install(DefaultRequest) {
-        header(HEADER_SDK_VERSION, SDK_HEADER_VALUE)
-    }
-    install(ContentNegotiation) { json(nexusJson) }
-    install(HttpTimeout) {
-        connectTimeoutMillis = CONNECT_TIMEOUT_MS
-        socketTimeoutMillis = STREAM_IDLE_TIMEOUT_MS
-    }
-}
+internal fun buildStreamClient(
+    engine: HttpClientEngine?,
+    closedNetwork: ResolvedClosedNetwork = ResolvedClosedNetwork.DISABLED,
+    engineFactory: HttpClientEngineFactory<*>? = null,
+): HttpClient = newHttpClient(
+    engine = engine,
+    engineFactory = engineFactory,
+    block = {
+        // The stream request carries the same credential; refuse a redirect for the
+        // same reason the API client does.
+        followRedirects = false
+        if (closedNetwork.isActive) {
+            engine { configureClosedNetworkEngine(this, closedNetwork) }
+        }
+        install(DefaultRequest) {
+            header(HEADER_SDK_VERSION, SDK_HEADER_VALUE)
+        }
+        install(ContentNegotiation) { json(nexusJson) }
+        install(HttpTimeout) {
+            connectTimeoutMillis = CONNECT_TIMEOUT_MS
+            socketTimeoutMillis = STREAM_IDLE_TIMEOUT_MS
+        }
+    },
+)
 
 /**
  * Reads a response body with a hard size cap.

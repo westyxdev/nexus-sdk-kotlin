@@ -10,6 +10,7 @@ import dev.westyx.nexus.wif.resolveCredentialSource
 import dev.westyx.nexus.wif.systemEnvReader
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.engine.HttpClientEngineFactory
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.header
 import io.ktor.client.request.parameter
@@ -422,14 +423,22 @@ public class NexusClient private constructor(
             credentialsDir: Path? = null,
             clock: Clock = Clock.systemUTC(),
             env: EnvReader = systemEnvReader,
+            engineFactory: HttpClientEngineFactory<*>? = null,
         ): NexusClient {
             val baseUrl = validate(config, env)
+            val closedNetwork = resolveClosedNetwork(config, baseUrl, env)
+            if (engine != null && closedNetwork.isActive) {
+                throw NexusConfigException(
+                    "engine",
+                    "cannot inject a custom HttpClientEngine when closed-network proxy or caCertFile is configured",
+                )
+            }
             val pollingSchedule = resolvePollingSchedule(config.sseReconnectCooldown)
             val log = config.logger
 
-            val httpClient = buildApiClient(engine)
+            val httpClient = buildApiClient(engine, closedNetwork, engineFactory)
             val streamClient = try {
-                buildStreamClient(engine)
+                buildStreamClient(engine, closedNetwork, engineFactory)
             } catch (e: Exception) {
                 httpClient.close()
                 throw e

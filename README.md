@@ -52,6 +52,25 @@ val password = nexus.getSecret("DB_PASSWORD")
 `create` is a suspend function that performs the first sync; `close()` (or `use { }`) stops the
 stream, releases the HTTP clients and removes the file-type secrets on disk.
 
+## Closed-network proxy & custom Root CA (`wxnet`)
+
+Self-hosted deployments behind `wxnet-sidecar` or an internal Root CA are configured via
+`NexusConfig` (and `NexusPluginConfig`) or environment variables (`explicit config > env var`):
+
+| Env var | Field | Default | Notes |
+|---|---|---|---|
+| `WESTYX_CLOSED_NETWORK` | `closedNetwork: Boolean?` | `false` | Routes Nexus calls via `http://127.0.0.1:<proxyPort>` when `proxyUrl` is unset. Explicit `false` overrides env vars. |
+| `WESTYX_PROXY_PORT` | `proxyPort: Int?` | `24790` | Port `1..65535`; validated even when proxy mode is disabled. |
+| `WESTYX_PROXY_URL` | `proxyUrl: String?` | unset | Explicit `http://` proxy URL (no userinfo, query, fragment, or path other than `/`). Implicitly enables proxy mode. |
+| `WESTYX_CA_CERT` | `caCertFile: String?` | unset | PEM X.509 bundle augmenting the default JVM root store (usable standalone without a proxy). |
+
+**Engine requirement:** Ktor 3.5.1 CIO supports TLS 1.2 only and fails closed with
+`NexusConfigException` when closed-network mode or `caCertFile` is active. Add
+`io.ktor:ktor-client-okhttp:3.5.1` or `io.ktor:ktor-client-java:3.5.1` instead of
+`ktor-client-cio`. Passing a pre-built `engine` alongside active proxy or `caCertFile` settings
+also fails closed with `NexusConfigException`. Cloud metadata/IMDS and Azure Entra token calls
+remain isolated from the Nexus proxy and custom CA.
+
 ## Development
 
 ```bash

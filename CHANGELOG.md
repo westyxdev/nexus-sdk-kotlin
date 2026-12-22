@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Closed-network proxy & custom Root CA (`wxnet`):** adds nullable `closedNetwork` (`WESTYX_CLOSED_NETWORK`), `proxyPort` (`WESTYX_PROXY_PORT`, default `24790`), `proxyUrl` (`WESTYX_PROXY_URL`), and `caCertFile` (`WESTYX_CA_CERT`) options to `NexusConfig` and `NexusPluginConfig` with ADR 0010 per-field precedence (`explicit config > env var`), strict `http://` proxy validation with userinfo rejection and redaction, composite `X509ExtendedTrustManager` preserving full HTTPS hostname verification, and OkHttp/Java engine support (`compileOnly`).
+
+### Changed
+
+- **Closed-network fail-closed guards:** Ktor CIO (TLS 1.2 only) throws `NexusConfigException` when closed-network proxy mode or `caCertFile` is active, directing consumers to `io.ktor:ktor-client-okhttp` or `io.ktor:ktor-client-java`. Injecting a pre-built `engine` alongside an active proxy or `caCertFile` also fails closed with `NexusConfigException` (note: `westyx dev run` injects `WESTYX_CLOSED_NETWORK=true`, which fails fast on apps injecting a custom `engine`). Cloud metadata/IMDS and Azure Entra token clients stay isolated from the Nexus proxy and custom CA.
+
 ## [0.21.1] - 2026-12-06
 
 ### Fixed
