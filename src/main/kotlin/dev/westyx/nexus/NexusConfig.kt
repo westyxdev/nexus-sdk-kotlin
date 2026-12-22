@@ -13,6 +13,7 @@ import kotlin.time.Duration.Companion.seconds
  * names itself in the error - the SDK never quietly coerces a mistake into a
  * working-but-wrong setting.
  */
+@Suppress("LongParameterList")
 public data class NexusConfig(
     /**
      * The service endpoint, e.g. `https://my-service.westyx.dev`. Must be https;
@@ -60,10 +61,48 @@ public data class NexusConfig(
      * when it first appears. [NexusClient.syncErrors] lists them either way.
      */
     val logSyncErrors: Boolean = true,
+    /**
+     * Enables closed-network proxy routing via `http://127.0.0.1:<proxyPort>` when
+     * [proxyUrl] is unset. Null falls back to [CLOSED_NETWORK_ENV], then `false`.
+     * Explicit `false` disables proxy routing even when env vars are set.
+     */
+    val closedNetwork: Boolean? = null,
+    /**
+     * Loopback HTTP CONNECT proxy port (`1..65535`). Null falls back to
+     * [PROXY_PORT_ENV], then [DEFAULT_PROXY_PORT]. Validated even when proxy
+     * routing is disabled.
+     */
+    val proxyPort: Int? = null,
+    /**
+     * Explicit `http://` proxy URL (no userinfo, query, fragment, or path other
+     * than `/`). Null falls back to [PROXY_URL_ENV]. Implicitly enables proxy
+     * routing; combining an explicit value with `closedNetwork = false` fails.
+     */
+    val proxyUrl: String? = null,
+    /**
+     * Path to a PEM bundle containing one or more X.509 Root CA certificates to
+     * trust in addition to the default JVM roots. Null falls back to [CA_CERT_ENV].
+     */
+    val caCertFile: String? = null,
 ) {
     public companion object {
         /** The environment variable an empty [baseUrl] falls back to. */
         public const val SERVICE_ENDPOINT_ENV: String = "WESTYX_SERVICE_ENDPOINT"
+
+        /** The environment variable a null [closedNetwork] falls back to. */
+        public const val CLOSED_NETWORK_ENV: String = "WESTYX_CLOSED_NETWORK"
+
+        /** The environment variable a null [proxyPort] falls back to. */
+        public const val PROXY_PORT_ENV: String = "WESTYX_PROXY_PORT"
+
+        /** The environment variable a null [proxyUrl] falls back to. */
+        public const val PROXY_URL_ENV: String = "WESTYX_PROXY_URL"
+
+        /** The environment variable a null [caCertFile] falls back to. */
+        public const val CA_CERT_ENV: String = "WESTYX_CA_CERT"
+
+        /** Default loopback HTTP CONNECT proxy port for `wxnet-sidecar`. */
+        public const val DEFAULT_PROXY_PORT: Int = 24790
     }
 
     // IntArray has identity equals/hashCode, so the generated data-class members
@@ -78,6 +117,10 @@ public data class NexusConfig(
             observer == other.observer &&
             logger == other.logger &&
             logSyncErrors == other.logSyncErrors &&
+            closedNetwork == other.closedNetwork &&
+            proxyPort == other.proxyPort &&
+            proxyUrl == other.proxyUrl &&
+            caCertFile == other.caCertFile &&
             sseReconnectCooldown.contentEquals(other.sseReconnectCooldown)
     }
 
@@ -89,13 +132,19 @@ public data class NexusConfig(
         result = 31 * result + observer.hashCode()
         result = 31 * result + logger.hashCode()
         result = 31 * result + logSyncErrors.hashCode()
+        result = 31 * result + (closedNetwork?.hashCode() ?: 0)
+        result = 31 * result + (proxyPort ?: 0)
+        result = 31 * result + (proxyUrl?.hashCode() ?: 0)
+        result = 31 * result + (caCertFile?.hashCode() ?: 0)
         result = 31 * result + (sseReconnectCooldown?.contentHashCode() ?: 0)
         return result
     }
 
-    /** Redacts the API key - a config is often logged or printed while debugging. */
+    /** Redacts the API key and any proxy URL userinfo - a config is often logged while debugging. */
     override fun toString(): String =
         "NexusConfig(baseUrl=$baseUrl, apiKey=${if (apiKey.isNullOrEmpty()) "null" else "***"}, " +
             "ttl=$ttl, wif=$wif, observer=${observer::class.simpleName}, " +
-            "sseReconnectCooldown=${sseReconnectCooldown?.toList()}, logSyncErrors=$logSyncErrors)"
+            "sseReconnectCooldown=${sseReconnectCooldown?.toList()}, logSyncErrors=$logSyncErrors, " +
+            "closedNetwork=$closedNetwork, proxyPort=$proxyPort, " +
+            "proxyUrl=${proxyUrl?.let(::redactProxyUrl)}, caCertFile=$caCertFile)"
 }

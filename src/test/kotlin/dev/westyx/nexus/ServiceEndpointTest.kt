@@ -40,7 +40,9 @@ class ServiceEndpointTest {
 
     @Test
     fun `the variable is not read when the field is set`() = runTest {
-        val env: EnvReader = { name -> error("read $name") }
+        val env: EnvReader = { name ->
+            if (name == NexusConfig.SERVICE_ENDPOINT_ENV) error("read $name") else null
+        }
         create(config(baseUrl = "https://field.westyx.dev"), env).close()
     }
 
